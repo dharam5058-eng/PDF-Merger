@@ -1,0 +1,90 @@
+<!-- pdf-to-word.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>PDF → Word</title>
+  <meta name="description" content="Convert text-based PDF to editable .docx in the browser (client-side). Works best for text PDFs."/>
+  <style>
+    :root{--red:#c21b1b}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui;margin:0;background:#fff;color:#222}
+    header{background:var(--red);color:white;display:flex;align-items:center;padding:12px 16px}
+    header img{height:36px;margin-right:10px;border-radius:6px}
+    main{max-width:920px;margin:20px auto;padding:16px}
+    .card{background:#fff;border-radius:10px;padding:16px;border:1px solid #eee}
+    input[type=file]{width:100%}
+    button{background:var(--red);color:white;padding:10px 12px;border-radius:8px;border:0;cursor:pointer}
+  </style>
+
+  <!-- pdf.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.6.172/pdf.min.js"></script>
+  <!-- docx library -->
+  <script src="https://cdn.jsdelivr.net/npm/docx@7.7.0/build/index.umd.js"></script>
+</head>
+<body>
+  <header>
+    <img src="pngtree-pdf-file-icon-png-png-image_7965915.png" alt="logo">
+    <h1>PDF → Word</h1>
+    <nav style="margin-left:auto"><a href="index.html" style="color:white;text-decoration:none;margin-left:12px">Home</a></nav>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2 style="color:var(--red)">Convert PDF to Word (.docx)</h2>
+      <p>Upload a text-based PDF. This tool extracts textual content and places each page as paragraphs in a .docx file.</p>
+      <input id="pdfFile" type="file" accept="application/pdf">
+      <div style="margin-top:10px">
+        <button id="convertBtn">Convert to .docx</button>
+        <a id="downloadDoc" style="display:none;margin-left:10px"></a>
+      </div>
+      <div id="status" style="margin-top:10px;color:#666"></div>
+    </div>
+  </main>
+
+  <footer style="background:var(--red);color:white;padding:10px;text-align:center;margin-top:12px">&copy; <span id="year"></span></footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    const fileEl = document.getElementById('pdfFile');
+    const btn = document.getElementById('convertBtn');
+    const status = document.getElementById('status');
+    const downloadEl = document.getElementById('downloadDoc');
+
+    // pdf.js worker - use CDN worker
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.6.172/pdf.worker.min.js';
+
+    btn.addEventListener('click', async ()=>{
+      const f = fileEl.files[0];
+      if(!f){ alert('Choose PDF'); return; }
+      status.textContent = 'Reading PDF...';
+      try {
+        const array = await f.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({data: array}).promise;
+        const doc = new docx.Document();
+        for(let p=1;p<=pdf.numPages;p++){
+          status.textContent = `Extracting text from page ${p} of ${pdf.numPages}...`;
+          const page = await pdf.getPage(p);
+          const content = await page.getTextContent();
+          // simple concat of text items — for better layout you need more robust parsing
+          const pageText = content.items.map(i => i.str).join(' ');
+          // Add text as paragraph(s)
+          const para = new docx.Paragraph(pageText || '');
+          doc.addSection({children: [para]});
+        }
+        status.textContent = 'Generating .docx file...';
+        const packer = new docx.Packer();
+        const blob = await packer.toBlob(doc);
+        const url = URL.createObjectURL(blob);
+        downloadEl.href = url;
+        downloadEl.download = (f.name.replace(/\.pdf$/i,'') || 'converted') + '.docx';
+        downloadEl.textContent = 'Download .docx';
+        downloadEl.style.display = 'inline-block';
+        status.textContent = 'Done.';
+      } catch(err){
+        status.textContent = 'Conversion failed: ' + (err.message||err);
+      }
+    });
+  </script>
+</body>
+</html>

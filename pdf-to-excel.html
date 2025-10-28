@@ -1,0 +1,96 @@
+<!-- pdf-to-excel.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>PDF → Excel</title>
+  <meta name="description" content="Extract text/tables from text-based PDF pages and convert them into an XLSX workbook (client-side)." />
+  <style>
+    :root{--red:#c21b1b}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui;margin:0;background:#fff;color:#222}
+    header{background:var(--red);color:white;display:flex;align-items:center;padding:12px 16px}
+    header img{height:36px;margin-right:10px;border-radius:6px}
+    main{max-width:920px;margin:20px auto;padding:16px}
+    .card{background:#fff;border-radius:10px;padding:16px;border:1px solid #eee}
+    input[type=file]{width:100%}
+    button{background:var(--red);color:white;padding:10px 12px;border-radius:8px;border:0;cursor:pointer}
+  </style>
+
+  <!-- pdf.js + xlsx -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.6.172/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header>
+    <img src="pngtree-pdf-file-icon-png-png-image_7965915.png" alt="logo">
+    <h1>PDF → Excel</h1>
+    <nav style="margin-left:auto"><a href="index.html" style="color:white;text-decoration:none;margin-left:12px">Home</a></nav>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2 style="color:var(--red)">Convert PDF to Excel (.xlsx)</h2>
+      <p>Best for digital (text) PDFs with tables. Scanned PDFs require OCR before conversion.</p>
+      <input id="pdfInput" type="file" accept="application/pdf">
+      <div style="margin-top:10px">
+        <button id="convertXlsBtn">Convert to XLSX</button>
+        <a id="downloadXls" style="display:none;margin-left:10px"></a>
+      </div>
+      <div id="status" style="margin-top:10px;color:#666"></div>
+    </div>
+  </main>
+
+  <footer style="background:var(--red);color:white;padding:10px;text-align:center;margin-top:12px">&copy; <span id="year"></span></footer>
+
+  <script>
+    document.getElementById('year').textContent=new Date().getFullYear();
+    const input = document.getElementById('pdfInput');
+    const btn = document.getElementById('convertXlsBtn');
+    const status = document.getElementById('status');
+    const download = document.getElementById('downloadXls');
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.6.172/pdf.worker.min.js';
+
+    btn.addEventListener('click', async ()=>{
+      const f = input.files[0];
+      if(!f){ alert('Select a PDF'); return; }
+      status.textContent = 'Loading PDF...';
+      try {
+        const array = await f.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({data: array}).promise;
+        const rows = []; // array of arrays for sheet rows
+        for(let p=1;p<=pdf.numPages;p++){
+          status.textContent = `Extracting page ${p} of ${pdf.numPages}...`;
+          const page = await pdf.getPage(p);
+          const txt = await page.getTextContent();
+          // Naive line/column heuristics:
+          const pageText = txt.items.map(i=>i.str).join(' ');
+          // Try splitting by double spaces to detect columns (heuristic)
+          const lines = pageText.split(/\n|\r/).filter(Boolean);
+          if(lines.length===0) lines.push(pageText);
+          for(const line of lines){
+            const cols = line.split(/\s{2,}/).map(c=>c.trim()).filter(Boolean);
+            rows.push(cols.length?cols:[line.trim()]);
+          }
+        }
+
+        status.textContent = 'Generating XLSX...';
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+        const wbout = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+        const blob = new Blob([wbout], {type: 'application/octet-stream'});
+        const url = URL.createObjectURL(blob);
+        download.href = url;
+        download.download = (f.name.replace(/\.pdf$/i,'') || 'converted') + '.xlsx';
+        download.textContent = 'Download XLSX';
+        download.style.display = 'inline-block';
+        status.textContent = 'Done.';
+      } catch(err){
+        status.textContent = 'Conversion failed: ' + (err.message||err);
+      }
+    });
+  </script>
+</body>
+</html>

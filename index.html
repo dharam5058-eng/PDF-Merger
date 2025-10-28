@@ -1,0 +1,155 @@
+<!-- index.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Image Compressor — Home</title>
+  <meta name="description" content="Image Compressor — choose quality, preview, download. Mini-suite: PDF Merger, PDF→Word, PDF→Excel." />
+  <meta name="keywords" content="image compressor, pdf tools, pdf merger, pdf to word, pdf to excel, online tools" />
+  <meta name="theme-color" content="#c21b1b" />
+  <style>
+    :root{--red:#c21b1b;--white:#fff;--muted:#333}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Arial;margin:0;background:#fff;color:var(--muted)}
+    header{background:var(--red);color:white;display:flex;align-items:center;padding:12px 18px}
+    header img{height:44px;margin-right:12px;border-radius:8px}
+    header h1{font-size:18px;margin:0}
+    nav{margin-left:auto;display:flex;gap:12px}
+    nav a{color:white;text-decoration:none;font-weight:600}
+    main{max-width:1100px;margin:20px auto;padding:16px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+    .card{background:#fff;border-radius:10px;padding:16px;border:1px solid #eee;box-shadow:0 6px 18px rgba(0,0,0,0.04)}
+    .ad-slot{background:#fff7f7;border-radius:8px;padding:12px;border:1px dashed rgba(0,0,0,0.04);text-align:center}
+    label{display:block;margin:8px 0 6px;font-weight:600;color:var(--red)}
+    input[type=file]{width:100%}
+    input[type=range]{width:100%}
+    button{background:var(--red);color:white;border:0;padding:10px 12px;border-radius:8px;cursor:pointer;margin-top:8px}
+    .preview img{max-width:100%;display:block;border-radius:8px;margin-top:8px}
+    footer{background:var(--red);color:white;text-align:center;padding:10px;margin-top:24px}
+    @media(max-width:600px){header h1{font-size:16px};nav{display:none}}
+  </style>
+  <!-- Uncomment AdSense script when you have your publisher ID -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1078201873865824"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+  <header>
+    <img src="pngtree-pdf-file-icon-png-png-image_7965915.png" alt="logo">
+    <h1>Image Compressor</h1>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="pdf-merger.html">PDF Merger</a>
+      <a href="pdf-to-word.html">PDF → Word</a>
+      <a href="pdf-to-excel.html">PDF → Excel</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Top ad placeholder -->
+    <div class="ad-slot card" id="top-ad">Top Ad Placeholder (AdSense)</div>
+
+    <section class="card" style="margin-top:14px">
+      <h2 style="color:var(--red)">Compress an image (client-side)</h2>
+      <p class="muted">Upload an image, choose quality, preview and download the optimized image. All processing happens in the browser.</p>
+
+      <label for="file">Select image</label>
+      <input id="file" type="file" accept="image/*">
+
+      <label for="quality">Compression quality: <span id="qVal">75%</span></label>
+      <input id="quality" type="range" min="10" max="95" value="75">
+
+      <label for="format">Output format</label>
+      <select id="format">
+        <option value="image/jpeg">JPEG</option>
+        <option value="image/webp">WebP</option>
+        <option value="image/png">PNG</option>
+      </select>
+
+      <div style="display:flex;gap:10px;margin-top:10px">
+        <button id="compressBtn">Compress</button>
+        <a id="downloadLink" style="display:none;padding:10px 12px;border-radius:8px;background:#eee;color:#222;text-decoration:none">Download</a>
+      </div>
+
+      <div class="preview" id="preview"></div>
+      <div style="margin-top:10px;color:#666;font-size:14px">
+        <div>Original size: <span id="origSize">—</span></div>
+        <div>Optimized size: <span id="optSize">—</span></div>
+        <div>Reduction: <span id="reduction">—</span></div>
+      </div>
+    </section>
+
+    <!-- Tools grid -->
+    <section style="margin-top:18px">
+      <h3 style="color:var(--red)">Other tools</h3>
+      <div class="grid" style="margin-top:10px">
+        <a class="card" href="pdf-merger.html"><strong>PDF Merger</strong><div style="color:#666;margin-top:6px">Merge many PDFs into one file</div></a>
+        <a class="card" href="pdf-to-word.html"><strong>PDF → Word</strong><div style="color:#666;margin-top:6px">Convert text-based PDFs into editable .docx</div></a>
+        <a class="card" href="pdf-to-excel.html"><strong>PDF → Excel</strong><div style="color:#666;margin-top:6px">Extract tables to XLSX</div></a>
+      </div>
+    </section>
+
+    <div style="margin-top:18px" class="ad-slot card" id="bottom-ad">Bottom Ad Placeholder (AdSense)</div>
+  </main>
+
+  <footer>&copy; <span id="year"></span> Image Compressor — Red & White Theme</footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    const fileEl = document.getElementById('file');
+    const qualityEl = document.getElementById('quality');
+    const qVal = document.getElementById('qVal');
+    const compressBtn = document.getElementById('compressBtn');
+    const preview = document.getElementById('preview');
+    const downloadLink = document.getElementById('downloadLink');
+    const formatEl = document.getElementById('format');
+    const origSizeEl = document.getElementById('origSize');
+    const optSizeEl = document.getElementById('optSize');
+    const reductionEl = document.getElementById('reduction');
+
+    qualityEl.addEventListener('input', ()=> qVal.textContent = qualityEl.value + '%');
+
+    function humanSize(bytes){ if(!bytes) return '—'; const i=Math.floor(Math.log(bytes)/Math.log(1024)); return (bytes/Math.pow(1024,i)).toFixed(1)+' '+['B','KB','MB','GB'][i]; }
+
+    compressBtn.addEventListener('click', async ()=>{
+      const file = fileEl.files[0];
+      if(!file) { alert('Please choose an image'); return; }
+      if(!file.type.startsWith('image/')) { alert('Choose a valid image'); return; }
+      origSizeEl.textContent = humanSize(file.size);
+
+      // decode image
+      let img;
+      try {
+        img = await createImageBitmap(file);
+      } catch(e) {
+        // fallback
+        img = new Image();
+        img.src = URL.createObjectURL(file);
+        await img.decode();
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width || img.naturalWidth;
+      canvas.height = img.height || img.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img,0,0);
+
+      const format = formatEl.value;
+      const quality = Math.max(0.01, Math.min(0.95, qualityEl.value/100));
+
+      canvas.toBlob(blob=>{
+        const url = URL.createObjectURL(blob);
+        preview.innerHTML = '';
+        const pImg = document.createElement('img'); pImg.src = url; preview.appendChild(pImg);
+        optSizeEl.textContent = humanSize(blob.size);
+        reductionEl.textContent = file.size ? Math.round((1 - blob.size / file.size) * 100) + '%' : '—';
+        downloadLink.href = url;
+        const name = (file.name || 'image').replace(/\.[^.]+$/,'');
+        const ext = format === 'image/png' ? '.png' : format === 'image/webp' ? '.webp' : '.jpg';
+        downloadLink.download = name + '-optimized' + ext;
+        downloadLink.style.display = 'inline-block';
+      }, format, quality);
+    });
+  </script>
+</body>
+</html>

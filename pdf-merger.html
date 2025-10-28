@@ -1,0 +1,104 @@
+<!-- pdf-merger.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>PDF Merger</title>
+  <meta name="description" content="Merge multiple PDF files into a single PDF in the browser. Client-side, fast and privacy friendly."/>
+  <style>
+    :root{--red:#c21b1b}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui;margin:0;background:#fff;color:#222}
+    header{background:var(--red);color:white;display:flex;align-items:center;padding:12px 16px}
+    header img{height:36px;margin-right:10px;border-radius:6px}
+    main{max-width:920px;margin:20px auto;padding:16px}
+    .card{background:#fff;border-radius:10px;padding:16px;border:1px solid #eee}
+    input[type=file]{width:100%}
+    .file-list{margin-top:10px}
+    button{background:var(--red);color:white;padding:10px 12px;border-radius:8px;border:0;cursor:pointer}
+    progress{width:100%;margin-top:10px}
+  </style>
+  <!-- pdf-lib CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib/dist/pdf-lib.min.js"></script>
+  <!-- Optional AdSense script (uncomment with your publisher ID) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1078201873865824"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+  <header>
+    <img src="pngtree-pdf-file-icon-png-png-image_7965915.png" alt="logo">
+    <h1>PDF Merger</h1>
+    <nav style="margin-left:auto"><a href="index.html" style="color:white;text-decoration:none;margin-left:12px">Home</a></nav>
+  </header>
+
+  <main>
+    <div id="top-ad" class="card" style="margin-bottom:12px">Top Ad Placeholder</div>
+
+    <section class="card">
+      <h2 style="color:var(--red)">Merge PDFs</h2>
+      <p>Select multiple PDF files (client-side). The order will be the merge order.</p>
+      <input id="files" type="file" accept="application/pdf" multiple>
+      <div class="file-list" id="fileList"></div>
+
+      <div style="margin-top:12px">
+        <button id="mergeBtn">Merge PDFs</button>
+        <a id="downloadMerged" style="display:none;margin-left:10px">Download merged PDF</a>
+      </div>
+
+      <div style="margin-top:12px">
+        <progress id="progress" value="0" max="100" style="display:none"></progress>
+      </div>
+    </section>
+
+    <div style="margin-top:12px" class="card">Note: All processing is client-side. For very large PDFs consider a server-side approach.</div>
+  </main>
+
+  <footer style="background:var(--red);color:white;padding:10px;text-align:center;margin-top:12px">&copy; <span id="year"></span></footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    const filesEl = document.getElementById('files');
+    const fileList = document.getElementById('fileList');
+    const mergeBtn = document.getElementById('mergeBtn');
+    const downloadMerged = document.getElementById('downloadMerged');
+    const progress = document.getElementById('progress');
+
+    let selectedFiles = [];
+
+    filesEl.addEventListener('change', (e)=>{
+      selectedFiles = Array.from(e.target.files || []);
+      fileList.innerHTML = selectedFiles.map((f, i)=>`<div>${i+1}. ${f.name} (${Math.round(f.size/1024)} KB)</div>`).join('');
+    });
+
+    mergeBtn.addEventListener('click', async ()=>{
+      if(!selectedFiles.length){ alert('Choose PDF files'); return; }
+      mergeBtn.disabled = true;
+      progress.style.display = 'block';
+      progress.value = 0;
+      try {
+        const mergedPdf = await PDFLib.PDFDocument.create();
+        for(let i=0;i<selectedFiles.length;i++){
+          const file = selectedFiles[i];
+          const arrayBuffer = await file.arrayBuffer();
+          const donor = await PDFLib.PDFDocument.load(arrayBuffer);
+          const copied = await mergedPdf.copyPages(donor, donor.getPageIndices());
+          copied.forEach(p => mergedPdf.addPage(p));
+          progress.value = Math.round(((i+1)/selectedFiles.length)*100);
+        }
+        const mergedBytes = await mergedPdf.save();
+        const blob = new Blob([mergedBytes], {type:'application/pdf'});
+        const url = URL.createObjectURL(blob);
+        downloadMerged.href = url;
+        downloadMerged.download = 'merged.pdf';
+        downloadMerged.style.display = 'inline-block';
+      } catch(err){
+        alert('Merge failed: '+(err.message||err));
+      } finally {
+        mergeBtn.disabled = false;
+        progress.style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>
